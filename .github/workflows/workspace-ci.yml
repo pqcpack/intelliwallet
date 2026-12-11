@@ -1,0 +1,23 @@
+name: Workspace Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+      - name: Verify dependency isolation & cross-OS builds
+        run: |
+          go list -f '{{.ImportPath}} -> {{.Imports}}' ./modules/core/...
+          go vet ./...
+          go test -race ./...
+          GOOS=linux GOARCH=amd64 go build .
+          GOOS=windows GOARCH=amd64 go build -o /tmp/fswatch-agent.exe .
+          GOOS=darwin GOARCH=arm64 go build -o /tmp/fswatch-agent-darwin .

@@ -1,0 +1,89 @@
+{{template "nav_header" .}}
+<div class="page-head">
+  <h1>Security Alerts</h1>
+  {{template "sc_live_controls" .}}
+</div>
+
+{{with .Summary}}
+<section class="card" aria-labelledby="sum-title">
+  <div class="section-head">
+    <h2 id="sum-title">Alert and access summary</h2>
+    <span class="muted" id="sum-window">{{if or $.F.TimePreset $.F.Since}}Active time filter{{else}}Last 24 hours{{end}} · from stored records</span>
+  </div>
+  <div class="stat-grid" id="sc-summary">
+    <div class="stat"><div class="stat-label">Total alerts</div><div class="stat-val" data-sum="total_alerts">{{.TotalAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">New</div><div class="stat-val" data-sum="new_alerts">{{.NewAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">Acknowledged</div><div class="stat-val" data-sum="acknowledged_alerts">{{.AcknowledgedAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">Investigating</div><div class="stat-val" data-sum="investigating_alerts">{{.Investigating}}</div></div>
+    <div class="stat"><div class="stat-label">Resolved</div><div class="stat-val" data-sum="resolved_alerts">{{.ResolvedAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">Suppressed</div><div class="stat-val" data-sum="suppressed_alerts">{{.SuppressedAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">Reopened</div><div class="stat-val" data-sum="reopened_alerts">{{.ReopenedAlerts}}</div></div>
+    <div class="stat"><div class="stat-label"><span class="sev-dot sev-critical"></span>Critical</div><div class="stat-val" data-sum="critical_alerts">{{.CriticalAlerts}}</div></div>
+    <div class="stat"><div class="stat-label"><span class="sev-dot sev-high"></span>High</div><div class="stat-val" data-sum="high_alerts">{{.HighAlerts}}</div></div>
+    <div class="stat"><div class="stat-label"><span class="sev-dot sev-medium"></span>Medium</div><div class="stat-val" data-sum="medium_alerts">{{.MediumAlerts}}</div></div>
+    <div class="stat"><div class="stat-label"><span class="sev-dot sev-low"></span>Low</div><div class="stat-val" data-sum="low_alerts">{{.LowAlerts}}</div></div>
+    <div class="stat"><div class="stat-label">Allowed access</div><div class="stat-val" data-sum="allowed_attempts">{{.AllowedAttempts}}</div></div>
+    <div class="stat"><div class="stat-label">Denied access</div><div class="stat-val" data-sum="denied_attempts">{{.DeniedAttempts}}</div></div>
+    <div class="stat"><div class="stat-label">Failed operations</div><div class="stat-val" data-sum="failed_operations">{{.FailedOperations}}</div></div>
+    <div class="stat"><div class="stat-label">Unknown outcomes</div><div class="stat-val" data-sum="unknown_outcomes">{{.UnknownOutcomes}}</div></div>
+  </div>
+  <div class="chart-row">
+    <figure class="chart-card">
+      <figcaption>Filesystem events per interval, by result</figcaption>
+      <div class="chart" id="sc-chart-activity" data-trends="{{json .Trends}}" data-kind="activity"></div>
+    </figure>
+    <figure class="chart-card">
+      <figcaption>Alerts raised per interval</figcaption>
+      <div class="chart" id="sc-chart-alerts" data-kind="alerts"></div>
+    </figure>
+  </div>
+  <details class="chart-table">
+    <summary>Show trend data as a table</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Interval (UTC)</th><th>Events</th><th>Allowed</th><th>Denied</th><th>Failed</th><th>Alerts</th></tr></thead>
+        <tbody id="sc-trend-tbody">
+          {{range .Trends}}<tr><td class="mono">{{.Bucket}}</td><td>{{.TotalEvents}}</td><td>{{.Allowed}}</td><td>{{.Denied}}</td><td>{{.Failed}}</td><td>{{.Alerts}}</td></tr>{{else}}<tr><td colspan="6">No activity recorded in this window.</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{{end}}
+
+{{template "sc_filter_bar" .}}
+
+<div class="card table-wrap">
+  <table class="sc-table" id="sc-alerts-table"
+         data-stream="/api/v1/stream/alerts?{{.QS}}" data-after="{{.StreamAfter}}"
+         data-live="{{if eq .Page.Offset 0}}1{{end}}" data-summary="/api/v1/alerts/summary?{{.QS}}">
+    <thead>
+      <tr>
+        <th>Created</th><th>Severity</th><th>Status</th><th>Rule</th><th>Actor</th><th>Host / OS</th>
+        <th>Remote IP</th><th>Operation / Result</th><th>Path</th><th>Events</th><th>Assigned</th><th>Notification</th>
+      </tr>
+    </thead>
+    <tbody id="sc-alerts-tbody">
+    {{range .Rows}}
+      <tr data-alert-id="{{.AlertID}}">
+        <td>{{template "sc_time" .CreatedAt}}</td>
+        <td><span class="sev {{sevClass .Severity}}">{{.Severity}}</span></td>
+        <td><span class="badge {{statusClass .Status}}" data-col="status">{{.Status}}</span></td>
+        <td><a href="/alerts/{{.AlertID}}">{{.RuleName}}</a></td>
+        <td>{{orUnknown .Actor}}</td>
+        <td>{{orUnknown .HostID}}{{if .OS}} <span class="muted">/ {{.OS}}</span>{{end}}</td>
+        <td class="mono">{{if .RemoteIP}}{{.RemoteIP}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td class="mono">{{.Operation}} / <span class="badge {{outClass .Outcome}}">{{.Outcome}}</span></td>
+        <td class="mono path-cell">{{.Path}}</td>
+        <td>{{.GroupedCount}}</td>
+        <td data-col="assigned">{{if .AssignedTo}}{{.AssignedTo}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td class="mono">{{.DeliveryChan}}: {{.DeliveryStatus}}</td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="12">No alerts match the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

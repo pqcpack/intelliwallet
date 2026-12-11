@@ -1,0 +1,14 @@
+go 1.26.0
+
+use (
+	.
+	./modules/agentsync
+	./modules/configuration
+	./modules/contracts
+	./modules/controlplane
+	./modules/core
+	./modules/platform-darwin
+	./modules/platform-linux
+	./modules/platform-windows
+	./modules/server
+)

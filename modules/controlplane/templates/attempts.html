@@ -1,0 +1,45 @@
+{{template "nav_header" .}}
+<div class="page-head"><h1>Access Attempts</h1></div>
+<p class="muted">Every attempted access is listed whatever its final outcome. The result column shows the correlated RESULT event
+(same correlation ID); when none was recorded it says so — a missing result is never treated as success.</p>
+{{template "sc_filter_bar" .}}
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Attempted</th><th>Host</th><th>User</th><th>Actor type</th><th>Process</th><th>PID</th><th>Operation</th>
+        <th>Path</th><th>Requested access</th><th>Attempt outcome</th><th>Final result</th><th>Remote IP</th><th>Correlation</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Rows}}{{$e := .Attempt}}
+      <tr>
+        <td>{{template "sc_time" $e.AttemptTimestamp}}</td>
+        <td>{{orUnknown $e.HostID}}</td>
+        <td>{{orUnknown $e.Actor.Username}}</td>
+        <td>{{orUnknown (printf "%s" $e.Actor.Type)}}</td>
+        <td class="mono">{{$e.Process.Executable}}</td>
+        <td>{{u32 $e.Process.PID}}</td>
+        <td class="mono">{{$e.Operation}}</td>
+        <td class="mono path-cell">{{$e.CurrentPath}}</td>
+        <td class="mono">{{if $e.RequestedAccess}}{{join $e.RequestedAccess ", "}}{{else}}<span class="muted">not reported</span>{{end}}</td>
+        <td><span class="badge {{outClass $e.Outcome}}">{{$e.Outcome}}</span></td>
+        <td>{{if .ResultObserved}}<span class="badge {{outClass .ResultOutcome}}">{{.ResultOutcome}}</span> <span class="muted">{{if .ResultTimestamp}}<time datetime="{{tsp .ResultTimestamp}}">{{tsp .ResultTimestamp}}</time>{{end}}</span>
+            {{else}}<span class="badge badge-warn">{{.ResultStatus}}</span>{{end}}</td>
+        <td class="mono">{{remoteIP $e}}</td>
+        <td class="mono">{{if $e.CorrelationID}}<a href="/activity?correlation_id={{$e.CorrelationID}}">{{$e.CorrelationID}}</a>{{end}}</td>
+        <td><button type="button" class="btn btn-sm" data-sc-event="{{$e.EventID}}">Details</button></td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="14">No access attempts match the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+<aside id="sc-event-drawer" class="card drawer hidden" aria-live="polite">
+  <div class="section-head"><h2>Event detail</h2><button type="button" class="btn btn-sm" id="sc-event-drawer-close">Close</button></div>
+  <dl class="kv kv-cols" id="sc-event-fields"></dl>
+  <details><summary>Raw event JSON</summary><pre class="mono" id="sc-event-json"></pre></details>
+</aside>
+{{template "nav_footer" .}}

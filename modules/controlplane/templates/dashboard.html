@@ -1,0 +1,33 @@
+{{template "nav_header" .}}
+<h1>Monitoring Dashboard</h1>
+<div id="dashboard-live" class="grid">
+  <div class="card"><div class="metric-label">Agent Status</div><div id="dash-agent-status" class="metric-val">{{.Dash.AgentStatus}}</div></div>
+  <div class="card"><div class="metric-label">Operating System</div><div id="dash-os" class="metric-val">{{.Dash.OS}}</div></div>
+  <div class="card"><div class="metric-label">Agent Version</div><div id="dash-version" class="metric-val">{{.Dash.AgentVersion}}</div></div>
+  <div class="card"><div class="metric-label">Collector Health</div><div id="dash-collector-health" class="metric-val">{{.Dash.CollectorHealth.State}}</div></div>
+  <div class="card"><div class="metric-label">Protected Roots</div><div id="dash-roots" class="metric-val">{{.Dash.ProtectedRootCount}}</div></div>
+  <div class="card"><div class="metric-label">Monitored Filesystems</div><div id="dash-fs" class="metric-val">{{.Dash.MonitoredFSCount}}</div></div>
+  <div class="card"><div class="metric-label">Total Events</div><div id="dash-events" class="metric-val">{{.Dash.EventCount}}</div></div>
+  <div class="card"><div class="metric-label">Access Attempts</div><div id="dash-attempts" class="metric-val">{{.Dash.AccessAttemptCount}}</div></div>
+  <div class="card"><div class="metric-label">Allowed Accesses</div><div id="dash-allowed" class="metric-val">{{.Dash.AllowedCount}}</div></div>
+  <div class="card"><div class="metric-label">Denied Accesses</div><div id="dash-denied" class="metric-val">{{.Dash.DeniedCount}}</div></div>
+  <div class="card"><div class="metric-label">Failed Operations</div><div id="dash-failed" class="metric-val">{{.Dash.FailedCount}}</div></div>
+  <div class="card"><div class="metric-label">Active Alerts</div><div id="dash-alerts" class="metric-val">{{.Dash.ActiveAlertCount}}</div></div>
+  <div class="card"><div class="metric-label">CPU Usage</div><div id="dash-cpu" class="metric-val">{{printf "%.1f%%" .Dash.CPUUsagePercent}}</div></div>
+  <div class="card"><div class="metric-label">RAM Usage</div><div id="dash-ram" class="metric-val">{{printf "%.2f MB" .Dash.RAMUsageMB}}</div></div>
+  <div class="card"><div class="metric-label">Event Rate</div><div id="dash-eps" class="metric-val">{{printf "%.1f /s" .Dash.EventsPerSec}}</div></div>
+  <div class="card"><div class="metric-label">Queue Utilization</div><div id="dash-qutil" class="metric-val">{{printf "%.1f%%" .Dash.QueueUtilizationPct}}</div></div>
+  <div class="card"><div class="metric-label">Monitoring Gaps</div><div id="dash-gaps" class="metric-val">{{.Dash.MonitoringGapCount}}</div></div>
+  <div class="card"><div class="metric-label">Last Event</div><div id="dash-last-ev" class="mono">{{if .Dash.LastEventTimestamp}}{{.Dash.LastEventTimestamp}}{{else}}none{{end}}</div></div>
+</div>
+
+<div class="card">
+  <h3>Active Configuration &amp; Service Link</h3>
+  <p>Service Connected: <strong>{{.Dash.ConfigStatus.ServiceConnected}}</strong> |
+     Active Revision: <strong>#{{.Dash.ConfigStatus.ActiveRevision}}</strong> |
+     State: <span class="badge badge-ok">{{.Dash.ConfigStatus.State}}</span></p>
+  {{if .Dash.CollectorHealth.Message}}
+    <p class="mono">Collector Notice: {{.Dash.CollectorHealth.Message}}</p>
+  {{end}}
+</div>
+{{template "nav_footer" .}}

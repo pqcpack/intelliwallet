@@ -1,0 +1,62 @@
+{{template "nav_header" .}}
+<h1>Configuration Revisions &amp; Audit History</h1>
+
+<div class="card">
+  <h3>Configuration Revisions</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Rev</th><th>Prev</th><th>Changed By</th><th>Changed At</th><th>Summary</th><th>Status</th><th>Error</th><th>Rollback</th></tr>
+      </thead>
+      <tbody>
+      {{range .Revisions}}
+        <tr>
+          <td>#{{.Revision}}</td>
+          <td>#{{.PreviousRevision}}</td>
+          <td>{{.ChangedBy}}</td>
+          <td class="mono">{{.ChangedAt}}</td>
+          <td>{{.Summary}}</td>
+          <td><span class="badge {{if eq .Status "ACTIVE"}}badge-ok{{else if eq .Status "ROLLED_BACK"}}badge-danger{{else}}badge-warn{{end}}">{{.Status}}</span></td>
+          <td class="mono">{{.ActivationError}}</td>
+          <td>
+            {{if .ActivationSucceeded}}
+              <button type="button" class="btn btn-sm" data-rollback-rev="{{.Revision}}">Rollback Here</button>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="8">No configuration revisions yet.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Administrative Audit Log</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Before</th><th>After</th><th>Source IP</th><th>Result</th><th>Rev</th></tr>
+      </thead>
+      <tbody>
+      {{range .Audits}}
+        <tr>
+          <td class="mono">{{.CreatedAt}}</td>
+          <td>{{.Username}} ({{.Role}})</td>
+          <td>{{.Action}}</td>
+          <td class="mono">{{.Target}}</td>
+          <td class="mono">{{.Before}}</td>
+          <td class="mono">{{.After}}</td>
+          <td class="mono">{{.SourceIP}}</td>
+          <td>{{.Result}}</td>
+          <td>#{{.Revision}}</td>
+        </tr>
+      {{else}}
+        <tr><td colspan="9">No audit entries yet.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{template "nav_footer" .}}

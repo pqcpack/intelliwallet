@@ -1,0 +1,183 @@
+{{template "nav_header" .}}
+<p><a href="/alerts">← Security Alerts</a></p>
+{{if .FilterError}}<div class="flash flash-err">{{.FilterError}}</div>{{end}}
+{{with .D}}{{$a := .Alert}}
+<div class="page-head">
+  <h1>{{$a.RuleName}}</h1>
+  <div>
+    <span class="sev {{sevClass $a.Severity}}">{{$a.Severity}}</span>
+    <span class="badge {{statusClass $a.Status}}" id="ad-status">{{$a.Status}}</span>
+  </div>
+</div>
+
+<section class="card">
+  <dl class="kv kv-cols">
+    <dt>Alert ID</dt><dd class="mono">{{$a.AlertID}}</dd>
+    <dt>Created</dt><dd>{{template "sc_time" $a.CreatedAt}}</dd>
+    <dt>Last updated</dt><dd>{{template "sc_time" $a.UpdatedAt}}</dd>
+    <dt>Category</dt><dd>{{orUnknown $a.Category}}</dd>
+    <dt>Host / OS</dt><dd>{{orUnknown $a.HostID}} / {{orUnknown $a.OS}}</dd>
+    <dt>Actor</dt><dd>{{orUnknown $a.Actor}}</dd>
+    <dt>Remote IP</dt><dd class="mono">{{if $a.RemoteIP}}{{$a.RemoteIP}}{{else}}<span class="ev-unavailable">UNKNOWN</span> <span class="muted">no correlated session evidence</span>{{end}}</dd>
+    <dt>Operation / result</dt><dd class="mono">{{$a.Operation}} / {{$a.Outcome}}</dd>
+    <dt>Path</dt><dd class="mono">{{$a.Path}}</dd>
+    <dt>Grouped events</dt><dd>{{$a.GroupedCount}}{{if $.D.EvidenceTruncated}} <span class="muted">(first {{len $.D.Events}} loaded below; all remain stored)</span>{{end}}</dd>
+    <dt>Assigned to</dt><dd id="ad-assigned">{{if $a.AssignedTo}}{{$a.AssignedTo}}{{else}}<span class="muted">unassigned</span>{{end}}</dd>
+    <dt>Reopened</dt><dd>{{$a.ReopenedCount}} time(s)</dd>
+    {{if $a.SuppressUntil}}<dt>Suppressed until</dt><dd><time datetime="{{tsp $a.SuppressUntil}}">{{tsp $a.SuppressUntil}}</time></dd>{{end}}
+    {{if $a.RuleID}}<dt>Rule</dt><dd class="mono">{{$a.RuleID}}</dd>{{end}}
+  </dl>
+  <p>{{$a.Summary}}</p>
+</section>
+
+{{if $.CanOperate}}
+<section class="card" id="ad-actions" data-alert-id="{{$a.AlertID}}">
+  <h2>Investigation</h2>
+  <div class="wf-grid">
+    {{if canTransition $a.Status "ACKNOWLEDGED"}}
+    <form class="wf-form" data-wf="acknowledge">
+      <h3>Acknowledge</h3>
+      <label>Note (optional)<textarea name="note" rows="2" maxlength="8000"></textarea></label>
+      <button type="submit" class="btn btn-primary">Acknowledge</button>
+    </form>{{end}}
+    {{if canTransition $a.Status "INVESTIGATING"}}
+    <form class="wf-form" data-wf="investigate">
+      <h3>Start investigation</h3>
+      <label>Note (optional)<textarea name="note" rows="2" maxlength="8000"></textarea></label>
+      <button type="submit" class="btn">Mark investigating</button>
+    </form>{{end}}
+    {{if canTransition $a.Status "RESOLVED"}}
+    <form class="wf-form" data-wf="resolve">
+      <h3>Resolve</h3>
+      <label>Resolution reason<input type="text" name="reason" maxlength="2000"></label>
+      <label>Note (optional)<textarea name="note" rows="2" maxlength="8000"></textarea></label>
+      <button type="submit" class="btn">Resolve</button>
+      <p class="muted">Resolving keeps every linked filesystem event stored.</p>
+    </form>{{end}}
+    {{if canTransition $a.Status "REOPENED"}}
+    <form class="wf-form" data-wf="reopen">
+      <h3>Reopen</h3>
+      <label>Reason (required)<input type="text" name="reason" required maxlength="2000"></label>
+      <button type="submit" class="btn">Reopen</button>
+    </form>{{end}}
+    {{if canTransition $a.Status "SUPPRESSED"}}
+    <form class="wf-form" data-wf="suppress">
+      <h3>Suppress repeated notifications</h3>
+      <label>Duration
+        <select name="duration_minutes">
+          <option value="15">15 minutes</option><option value="60" selected>1 hour</option><option value="240">4 hours</option>
+          <option value="1440">1 day</option><option value="10080">7 days</option><option value="43200">30 days</option>
+        </select>
+      </label>
+      <label>Reason (required)<input type="text" name="reason" required maxlength="2000"></label>
+      <button type="submit" class="btn">Suppress</button>
+      <p class="muted">Matching events keep being stored and are attached to this alert; no notifications are sent.</p>
+    </form>{{end}}
+    {{if ne $a.Status "RESOLVED"}}
+    <form class="wf-form" data-wf="assign">
+      <h3>Assign</h3>
+      <label>Assignee
+        <select name="assignee" required>
+          {{range $.Assignees}}<option value="{{.}}" {{if eq . $a.AssignedTo}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label>Note (optional)<textarea name="note" rows="2" maxlength="8000"></textarea></label>
+      <button type="submit" class="btn">Assign</button>
+    </form>{{end}}
+    <form class="wf-form" data-wf="notes">
+      <h3>Add investigation note</h3>
+      <label>Note<textarea name="body" rows="3" required maxlength="8000"></textarea></label>
+      <button type="submit" class="btn">Add note</button>
+    </form>
+  </div>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>Investigation notes</h2>
+  {{if $.D.Notes}}
+  <ul class="notes">
+    {{range $.D.Notes}}<li><div class="muted">{{.Author}} · {{template "sc_time" .CreatedAt}}</div><div class="note-body">{{.Body}}</div></li>{{end}}
+  </ul>
+  {{else if $.CanOperate}}<p class="muted">No notes yet.</p>
+  {{else}}<p class="muted">Investigation notes are visible to operators and administrators.</p>{{end}}
+</section>
+
+<section class="card">
+  <h2>Lifecycle history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>From</th><th>To</th><th>By</th><th>Assigned</th><th>Reason</th></tr></thead>
+      <tbody>
+      {{range $.D.History}}<tr><td>{{template "sc_time" .CreatedAt}}</td><td>{{if .FromStatus}}{{.FromStatus}}{{else}}<span class="muted">—</span>{{end}}</td><td><span class="badge {{statusClass .ToStatus}}">{{.ToStatus}}</span></td><td>{{.ChangedBy}}</td><td>{{.AssignedTo}}</td><td>{{.Reason}}</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Notification delivery</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Channel</th><th>Status</th><th>Attempts</th><th>Delivered</th><th>Last error</th></tr></thead>
+      <tbody>
+      {{range $.D.Deliveries}}<tr><td>{{.Channel}}</td><td><span class="badge {{if eq .Status "DELIVERED"}}badge-ok{{else if eq .Status "FAILED"}}badge-danger{{else}}badge-warn{{end}}">{{.Status}}</span></td><td>{{.Attempts}}</td><td>{{if .DeliveredAt}}<time datetime="{{tsp .DeliveredAt}}">{{tsp .DeliveredAt}}</time>{{else}}<span class="muted">—</span>{{end}}</td><td class="mono">{{.LastError}}</td></tr>
+      {{else}}<tr><td colspan="5">No delivery attempts recorded.</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{if $.D.Related}}
+<section class="card">
+  <h2>Related activity</h2>
+  <ul class="related">
+  {{range $.D.Related}}
+    <li>
+      {{if eq .Relation "same_correlation"}}<a href="/activity?correlation_id={{.Key}}">
+      {{else if eq .Relation "same_process"}}<a href="/activity?process_key={{.Key}}">
+      {{else if eq .Relation "same_actor"}}<a href="/activity?actor_key={{.Key}}">
+      {{else}}<a href="/activity?session_key={{.Key}}">{{end}}{{.Label}}</a>
+      — {{.EventCount}} stored event(s). <span class="muted">Basis: {{.Basis}}{{if .Inferred}} (inferred){{end}}</span>
+    </li>
+  {{end}}
+  </ul>
+</section>
+{{end}}
+
+<section>
+  <h2>Evidence</h2>
+  <p class="muted legend-line">
+    <span class="ev-chip ev-ok">recorded</span>
+    <span class="ev-chip ev-unavailable">unavailable</span> not reported by the platform ·
+    <span class="ev-chip ev-na">not applicable</span> does not apply to this event ·
+    <span class="ev-chip ev-empty">empty</span> reported but blank
+  </p>
+  {{range $.Evidence}}
+  <article class="card evidence">
+    <h3><span class="mono">{{.Event.Operation}}</span> · {{.Event.EventPhase}} · <span class="badge {{outClass .Event.Outcome}}">{{.Event.Outcome}}</span> <span class="muted mono">{{.Event.EventID}}</span></h3>
+    <div class="ev-groups">
+    {{range .Groups}}
+      <div class="ev-group">
+        <h4>{{.Title}}</h4>
+        <dl class="kv">
+        {{range .Fields}}
+          <dt>{{.Label}}</dt>
+          <dd class="ev-{{.State}}{{if .Mono}} mono{{end}}">
+            {{if eq .State "ok"}}{{.Value}}
+            {{else if eq .State "na"}}<span class="ev-chip ev-na">not applicable</span> <span class="muted">{{.Note}}</span>
+            {{else if eq .State "empty"}}<span class="ev-chip ev-empty">empty</span> <span class="muted">{{.Note}}</span>
+            {{else}}<span class="ev-chip ev-unavailable">{{if .Value}}{{.Value}}{{else}}unavailable{{end}}</span> <span class="muted">{{.Note}}</span>{{end}}
+          </dd>
+        {{end}}
+        </dl>
+      </div>
+    {{end}}
+    </div>
+  </article>
+  {{else}}
+  <p class="muted">The linked events are no longer stored (retention pruning) or none were linked.</p>
+  {{end}}
+</section>
+{{end}}
+{{template "nav_footer" .}}

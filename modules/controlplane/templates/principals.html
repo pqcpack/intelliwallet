@@ -1,0 +1,41 @@
+{{template "nav_header" .}}
+<div class="page-head"><h1>User &amp; Application Activity</h1></div>
+<p class="muted">Each row is one process acting as one identity (stable process and actor records). Processes that merely share a
+username are listed separately. Use the filters (username, process, service, application type) to select a principal, then drill down.</p>
+{{template "sc_filter_bar" .}}
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>User</th><th>Actor type</th><th>Process</th><th>Service</th><th>Host</th><th>Files</th><th>Dirs</th>
+        <th>Read</th><th>Write</th><th>Create</th><th>Delete</th><th>Perm</th><th>Owner</th><th>Failed</th><th>Denied</th>
+        <th>Sessions</th><th>Last activity</th><th>Drill down</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{orUnknown .Username}}</td>
+        <td>{{.ActorType}}</td>
+        <td class="mono">{{.Executable}}<div class="muted">pid {{u32 .PID}}{{if .PPID}} · ppid {{.PPID}}{{end}}</div></td>
+        <td>{{.ServiceName}}</td>
+        <td>{{orUnknown .HostID}} <span class="muted">/ {{.OS}}</span></td>
+        <td>{{.FilesAccessed}}</td><td>{{.DirsAccessed}}</td><td>{{.ReadOps}}</td><td>{{.WriteOps}}</td><td>{{.CreateOps}}</td>
+        <td>{{.DeleteOps}}</td><td>{{.PermChanges}}</td><td>{{.OwnerChanges}}</td><td>{{.FailedOps}}</td><td>{{.DeniedOps}}</td>
+        <td>{{.SessionCount}}{{if .RemoteIPs}}<div class="mono muted small">{{join .RemoteIPs ", "}}</div>{{end}}</td>
+        <td>{{template "sc_time" .LastActivityAt}}</td>
+        <td class="drill">
+          <a href="/activity?process_key={{.ProcessKey}}&amp;actor_key={{.ActorKey}}">Events</a>
+          <a href="/attempts?process_key={{.ProcessKey}}&amp;actor_key={{.ActorKey}}">Attempts</a>
+          <a href="/sessions?process_key={{.ProcessKey}}&amp;actor_key={{.ActorKey}}">Sessions</a>
+          <a href="/alerts?process_key={{.ProcessKey}}&amp;actor_key={{.ActorKey}}">Alerts</a>
+        </td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="18">No activity matches the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

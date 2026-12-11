@@ -1,0 +1,28 @@
+{{template "nav_header" .}}
+<div class="page-head"><h1>Alert History</h1></div>
+<p class="muted">Every alert lifecycle change (creation, acknowledgement, assignment, investigation, resolution, suppression,
+reopening) as stored in SQLite. History survives restarts and alert resolution never deletes source events.</p>
+{{template "sc_filter_bar" .}}
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead><tr><th>Time</th><th>Alert</th><th>Severity</th><th>Change</th><th>By</th><th>Assigned</th><th>Reason</th><th>Path</th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{template "sc_time" .CreatedAt}}</td>
+        <td><a href="/alerts/{{.AlertID}}">{{.RuleName}}</a></td>
+        <td><span class="sev {{sevClass .Severity}}">{{.Severity}}</span></td>
+        <td>{{if .FromStatus}}{{.FromStatus}} → {{end}}<span class="badge {{statusClass .ToStatus}}">{{.ToStatus}}</span></td>
+        <td>{{.ChangedBy}}</td>
+        <td>{{.AssignedTo}}</td>
+        <td>{{.Reason}}</td>
+        <td class="mono path-cell">{{.Path}}</td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="8">No alert history matches the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

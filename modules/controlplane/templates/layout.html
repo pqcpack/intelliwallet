@@ -1,0 +1,53 @@
+{{define "nav_header"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{.CSRF}}">
+  <meta name="fsw-user" content="{{.Username}}">
+  <meta name="fsw-role" content="{{.Role}}">
+  <title>{{.Title}} - fswatch-agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx-compat.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/security.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">fswatch-agent <span id="sse-status-pill" class="badge badge-muted">CONNECTING</span></div>
+  <nav class="nav">
+    <a href="/" class="{{if eq .ActiveNav "dashboard"}}active{{end}}">Dashboard</a>
+    <a href="/alerts" class="{{if hasPrefix .ActiveNav "sec-"}}active{{end}}">Security Center</a>
+    <a href="/folders" class="{{if eq .ActiveNav "folders"}}active{{end}}">Protected Folders</a>
+    {{if .IsAdmin}}<a href="/settings" class="{{if eq .ActiveNav "settings"}}active{{end}}">System Settings</a>{{end}}
+    {{if .CanOperate}}<a href="/audit" class="{{if eq .ActiveNav "audit"}}active{{end}}">Audit History</a>{{end}}
+  </nav>
+  <div class="userbox">
+    <label class="tz-pick" for="sc-tz-select">Time zone
+      <select id="sc-tz-select" class="tz-select" title="Display time zone (timestamps are stored in UTC)"><option value="UTC">UTC</option></select>
+    </label>
+    <span>{{.Username}} <span class="badge badge-ok">{{.Role}}</span></span>
+    <form method="post" action="/logout">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-sm">Logout</button>
+    </form>
+  </div>
+</header>
+<nav class="subnav" aria-label="Security Center">
+  <a href="/alerts" class="{{if eq .ActiveNav "sec-alerts"}}active{{end}}">Security Alerts</a>
+  <a href="/activity" class="{{if eq .ActiveNav "sec-activity"}}active{{end}}">Live Activity Monitor</a>
+  <a href="/attempts" class="{{if eq .ActiveNav "sec-attempts"}}active{{end}}">Access Attempts</a>
+  {{if .CanOperate}}<a href="/sessions" class="{{if eq .ActiveNav "sec-sessions"}}active{{end}}">Remote Access Sessions</a>
+  <a href="/principals" class="{{if eq .ActiveNav "sec-principals"}}active{{end}}">User &amp; Application Activity</a>{{end}}
+  <a href="/system-changes" class="{{if eq .ActiveNav "sec-system"}}active{{end}}">System Changes</a>
+  <a href="/alert-history" class="{{if eq .ActiveNav "sec-history"}}active{{end}}">Alert History</a>
+  {{if .CanOperate}}<a href="/alert-rules" class="{{if eq .ActiveNav "sec-rules"}}active{{end}}">Alert Rules</a>{{end}}
+</nav>
+<main class="container">
+  <div id="ui-flash" class="flash hidden"></div>
+{{end}}
+{{define "nav_footer"}}
+</main>
+</body>
+</html>
+{{end}}

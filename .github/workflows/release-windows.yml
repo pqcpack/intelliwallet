@@ -1,0 +1,30 @@
+name: Release Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*-windows", "v*"]
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+      - name: Build Windows Service binary & run unit tests
+        run: |
+          go test -race ./modules/contracts/... ./modules/core/... ./modules/platform-windows/...
+          $env:CGO_ENABLED="0"; $env:GOOS="windows"; $env:GOARCH="amd64"
+          go build -trimpath -ldflags="-s -w" -o dist/windows-amd64/fswatch-agent.exe .
+      - name: Build Minifilter Driver (WDK)
+        shell: pwsh
+        run: |
+          & .\modules\platform-windows\deploy\windows\build-driver.ps1 -Configuration Release -Platform x64
+          Copy-Item modules\platform-windows\deploy\windows\*.ps1 dist\windows-amd64\
+          Copy-Item configs\config.windows.yaml dist\windows-amd64\config.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fswatch-agent-windows-amd64
+          path: dist/windows-amd64/

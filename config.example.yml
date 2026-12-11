@@ -1,0 +1,96 @@
+version: 1
+
+agent:
+  name: fswatch-agent
+  state_dir: ./data
+  log_dir: ./logs
+  environment: production
+  monitor_only: true
+
+monitoring:
+  enabled: true
+  protected_paths:
+    - id: linux-ssh
+      path: /etc/ssh
+      recursive: true
+      enabled: true
+      follow_symlinks: false
+      monitor:
+        open_attempt: true
+        read_attempt: true
+        write_attempt: true
+        execute_attempt: true
+        list_attempt: true
+        traverse_attempt: true
+        create_attempt: true
+        delete_attempt: true
+        rename_attempt: true
+        move_attempt: true
+        metadata_read_attempt: true
+        metadata_change_attempt: true
+        permission_attempt: true
+        owner_attempt: true
+        group_attempt: true
+        acl_attempt: true
+      alert:
+        enabled: true
+        outcomes:
+          - ALLOWED
+          - DENIED
+          - FAILED
+          - UNKNOWN
+    - id: web-root
+      path: /var/www
+      recursive: true
+      enabled: true
+      monitor:
+        open_attempt: true
+        read_attempt: true
+        write_attempt: true
+        delete_attempt: true
+        rename_attempt: true
+        create_attempt: true
+        permission_attempt: true
+        owner_attempt: true
+      alert:
+        enabled: true
+        outcomes:
+          - DENIED
+          - FAILED
+  attribution:
+    enabled: true
+    process_information: true
+    executable_hash: true
+    executable_signature: true
+    command_line: false
+    correlate_remote_sessions: true
+
+storage:
+  driver: sqlite
+  path: ./data/activity.db
+  wal_mode: true
+  retention_days: 90
+  batch_size: 200
+  flush_interval: 1s
+  queue_capacity: 10000
+  enable_tamper_digest: true
+
+alerts:
+  enabled: true
+  email:
+    enabled: false
+    smtp_host: smtp.example.com
+    smtp_port: 587
+    username: alert@example.com
+    password: "${SMTP_PASSWORD}"
+    from: alert@example.com
+    recipients:
+      - security@example.com
+  webhook:
+    enabled: false
+    url: "${ALERT_WEBHOOK_URL}"
+    secret: "${ALERT_WEBHOOK_SECRET}"
+  syslog:
+    enabled: false
+    address: localhost:6514
+    transport: tcp_tls

@@ -1,0 +1,85 @@
+version: 1
+
+agent:
+  name: fswatch-agent
+  agent_id: fswatch-darwin-prod
+  state_dir: /Library/Application Support/fswatch-agent
+  log_dir: /var/log/fswatch-agent
+  environment: production
+  monitor_only: true
+
+monitoring:
+  enabled: true
+  protected_paths:
+    - id: vault-assets
+      path: /Library/Application Support/ProtectedVault
+      recursive: true
+      enabled: true
+      follow_symlinks: false
+      symlink_mode: RESOLVE_WITHIN_ROOT
+      exclusions:
+        - /Library/Application Support/ProtectedVault/*.tmp
+      criticality: HIGH
+      monitor:
+        open_attempt: true
+        read_attempt: true
+        write_attempt: true
+        execute_attempt: true
+        list_attempt: true
+        traverse_attempt: true
+        create_attempt: true
+        delete_attempt: true
+        rename_attempt: true
+        move_attempt: true
+        metadata_read_attempt: true
+        metadata_change_attempt: true
+        permission_attempt: true
+        owner_attempt: true
+        group_attempt: true
+        acl_attempt: true
+      alert:
+        enabled: true
+        outcomes:
+          - DENIED
+          - FAILED
+          - UNKNOWN
+  attribution:
+    enabled: true
+    process_information: true
+    executable_hash: true
+    executable_signature: true
+    command_line: false
+    correlate_remote_sessions: true
+
+storage:
+  driver: sqlite
+  path: /Library/Application Support/fswatch-agent/activity.db
+  wal_mode: true
+  retention_days: 90
+  batch_size: 200
+  flush_interval: 1s
+  queue_capacity: 10000
+  enable_tamper_digest: true
+
+alerts:
+  enabled: true
+  local_siem_log: /var/log/fswatch-agent/siem-alerts.jsonl
+  rules:
+    - name: acl-or-exec-on-protected
+      enabled: true
+      severity: CRITICAL
+      operations: ["ACL_CHANGE", "PERMISSION_CHANGE", "OWNER_CHANGE", "FILE_EXECUTE"]
+
+observability:
+  log_level: info
+  log_format: json
+  metrics_addr: 127.0.0.1:9109
+
+platform:
+  darwin:
+    extension_socket_path: /var/run/fswatch-agent/es.sock
+    mach_service_name: com.fswatchagent.es-extension.xpc
+    expected_team_id: "${FSWATCH_DARWIN_TEAM_ID}"
+    enable_fsevents: true
+    auth_deadline: 150ms
+    reconnect_interval: 2s

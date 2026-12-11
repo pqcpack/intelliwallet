@@ -1,0 +1,228 @@
+{{define "sc_filter_bar"}}
+<form method="get" action="{{.Path}}" class="card filter-bar" id="sc-filter-form" data-scope="{{.Scope}}" data-qs="{{.QS}}">
+  <input type="hidden" name="timezone" class="sc-tz-input" value="{{.F.Timezone}}">
+  {{if .SavedFilterID}}<input type="hidden" name="saved_filter" value="{{.SavedFilterID}}">{{end}}
+  <div class="fb-row">
+    <div class="fb-field fb-grow">
+      <label for="fb-search">Search</label>
+      <input type="text" id="fb-search" name="search" value="{{.F.Search}}" placeholder="Path, user, process, rule, event or alert ID">
+    </div>
+    <div class="fb-field">
+      <label for="fb-time">Time range</label>
+      <select id="fb-time" name="time_preset">
+        {{range .Enums.Presets}}<option value="{{index . 0}}" {{if eq (index . 0) $.F.TimePreset}}selected{{end}}>{{index . 1}}</option>{{end}}
+      </select>
+    </div>
+    <div class="fb-field fb-custom">
+      <label for="fb-since">From</label>
+      <input type="datetime-local" id="fb-since" name="since" value="{{.SinceLocal}}">
+    </div>
+    <div class="fb-field fb-custom">
+      <label for="fb-until">To</label>
+      <input type="datetime-local" id="fb-until" name="until" value="{{.UntilLocal}}">
+    </div>
+    <div class="fb-field">
+      <label for="fb-logic">Combine filters</label>
+      <select id="fb-logic" name="logic">
+        <option value="AND">Match all (AND)</option>
+        <option value="OR" {{if eq .F.Logic "OR"}}selected{{end}}>Match any (OR)</option>
+      </select>
+    </div>
+    <div class="fb-field fb-narrow">
+      <label for="fb-limit">Rows</label>
+      <select id="fb-limit" name="limit">
+        {{range $n := (list "25" "50" "100" "250" "500")}}<option value="{{$n}}" {{if eq $n (printf "%d" $.F.Limit)}}selected{{end}}>{{$n}}</option>{{end}}
+      </select>
+    </div>
+  </div>
+  {{if .SavedFilterName}}<p class="fb-note">Saved filter applied: <strong>{{.SavedFilterName}}</strong> (fields below override it)</p>{{end}}
+
+  <details class="fb-more" {{if .AdvancedOpen}}open{{end}}>
+    <summary>More filters</summary>
+    <div class="fb-groups">
+      <fieldset>
+        <legend>User</legend>
+        <label>Username<input type="text" name="username" value="{{.F.Username}}"></label>
+        <label>UID<input type="text" name="uid" inputmode="numeric" value="{{.F.UID}}"></label>
+        <label>GID<input type="text" name="gid" inputmode="numeric" value="{{.F.GID}}"></label>
+        <label>Windows SID<input type="text" name="windows_sid" value="{{.F.WindowsSID}}" placeholder="S-1-5-21-…"></label>
+        <span class="fb-sub">User type</span>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.ActorTypes}}<label class="chk-item"><input type="checkbox" name="actor_types" value="{{.}}" {{if index (index $.Sel "actor_types") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Process</legend>
+        <label>Process name<input type="text" name="process_name" value="{{.F.ProcessName}}"></label>
+        <label>PID<input type="text" name="pid" inputmode="numeric" value="{{.F.PID}}"></label>
+        <label>Parent PID<input type="text" name="ppid" inputmode="numeric" value="{{.F.PPID}}"></label>
+        <label>Executable path<input type="text" name="executable" value="{{.F.Executable}}"></label>
+        <label>Executable hash (SHA-256)<input type="text" name="executable_hash" value="{{.F.ExecutableHash}}"></label>
+        <label>Signing identifier<input type="text" name="signing_id" value="{{.F.SigningID}}"></label>
+        <label>Service name<input type="text" name="service_name" value="{{.F.ServiceName}}"></label>
+        <label>Application type<input type="text" name="application_type" value="{{.F.ApplicationType}}" placeholder="APPLICATION, SERVICE_ACCOUNT, …"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Remote connection</legend>
+        <label>Remote IP or CIDR<input type="text" name="remote_ip" value="{{.F.RemoteIP}}" placeholder="203.0.113.5, 10.0.0.0/8, 2001:db8::/32"></label>
+        <label>IP version
+          <select name="ip_version">
+            <option value="">Any</option>
+            <option value="ipv4" {{if eq .F.IPVersion "ipv4"}}selected{{end}}>IPv4</option>
+            <option value="ipv6" {{if eq .F.IPVersion "ipv6"}}selected{{end}}>IPv6</option>
+          </select>
+        </label>
+        <label>Remote port<input type="text" name="remote_port" inputmode="numeric" value="{{.F.RemotePort}}"></label>
+        <label>Authentication service<input type="text" name="auth_service" value="{{.F.AuthService}}" placeholder="sshd, TermService, …"></label>
+        <label>Session ID<input type="text" name="session_id" value="{{.F.SessionID}}"></label>
+        <label>Access origin
+          <select name="origin">
+            <option value="">Any</option>
+            <option value="local" {{if eq .F.Origin "local"}}selected{{end}}>Local</option>
+            <option value="remote" {{if eq .F.Origin "remote"}}selected{{end}}>Remote</option>
+            <option value="unknown" {{if eq .F.Origin "unknown"}}selected{{end}}>Unknown remote origin</option>
+          </select>
+        </label>
+        <span class="fb-sub">Protocol</span>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Protocols}}<label class="chk-item"><input type="checkbox" name="protocols" value="{{.}}" {{if index (index $.Sel "protocols") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>System</legend>
+        <label>Hostname<input type="text" name="host_id" value="{{.F.HostID}}"></label>
+        <label>Agent ID<input type="text" name="agent_id" value="{{.F.AgentID}}"></label>
+        <label>Operating system
+          <select name="os">
+            <option value="">Any</option>
+            <option value="linux" {{if eq .F.OS "linux"}}selected{{end}}>Linux</option>
+            <option value="windows" {{if eq .F.OS "windows"}}selected{{end}}>Windows</option>
+            <option value="darwin" {{if eq .F.OS "darwin"}}selected{{end}}>macOS</option>
+          </select>
+        </label>
+        <label>OS version (Windows / macOS / distribution)<input type="text" name="os_version" value="{{.F.OSVersion}}"></label>
+        <label>Kernel version<input type="text" name="kernel_version" value="{{.F.KernelVersion}}"></label>
+        <label>Collector backend<input type="text" name="source_backend" value="{{.F.SourceBackend}}" placeholder="fanotify, etw, endpoint-security, …"></label>
+        <label>Filesystem type<input type="text" name="filesystem_type" value="{{.F.FileSystem}}" placeholder="ext4, NTFS, APFS, …"></label>
+        <label>Volume<input type="text" name="volume_id" value="{{.F.VolumeID}}"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Filesystem</legend>
+        <label>Protected root<input type="text" name="protected_root" value="{{.F.ProtectedRoot}}"></label>
+        <label>Folder (and below)<input type="text" name="directory" value="{{.F.Directory}}" placeholder="/etc/ssh"></label>
+        <label>Path starts with<input type="text" name="path_prefix" value="{{.F.PathPrefix}}"></label>
+        <label>Path contains<input type="text" name="path_contains" value="{{.F.PathContains}}"></label>
+        <label>File extension<input type="text" name="file_extension" value="{{.F.FileExtension}}" placeholder="conf"></label>
+        <label>Directory or file
+          <select name="object_type">
+            <option value="">Any</option>
+            {{range .Enums.ObjectTypes}}<option value="{{.}}" {{if eq . $.F.ObjectType}}selected{{end}}>{{.}}</option>{{end}}
+          </select>
+        </label>
+        <label>Min size (bytes)<input type="text" name="min_file_size" inputmode="numeric" value="{{.MinSize}}"></label>
+        <label>Max size (bytes)<input type="text" name="max_file_size" inputmode="numeric" value="{{.MaxSize}}"></label>
+        <label>Mount point<input type="text" name="mount_point" value="{{.F.MountPoint}}"></label>
+        <label>File content hash<input type="text" disabled placeholder="Not collected by this agent build"></label>
+      </fieldset>
+      <fieldset class="fb-wide">
+        <legend>Operation</legend>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Operations}}<label class="chk-item"><input type="checkbox" name="operations" value="{{.}}" {{if index (index $.Sel "operations") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Event</legend>
+        <label>Event phase
+          <select name="event_phase">
+            <option value="">Any</option>
+            {{range .Enums.Phases}}<option value="{{.}}" {{if eq . $.F.EventPhase}}selected{{end}}>{{.}}</option>{{end}}
+          </select>
+        </label>
+        <label>Event category
+          <select name="event_category">
+            <option value="">Any</option>
+            {{range .Enums.Categories}}<option value="{{index . 0}}" {{if eq (index . 0) $.F.EventCategory}}selected{{end}}>{{index . 1}}</option>{{end}}
+          </select>
+        </label>
+        <label>Correlation ID<input type="text" name="correlation_id" value="{{.F.CorrelationID}}"></label>
+        <label>Event ID<input type="text" name="event_id" value="{{.F.EventID}}"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Result &amp; severity</legend>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Outcomes}}<label class="chk-item"><input type="checkbox" name="outcomes" value="{{.}}" {{if index (index $.Sel "outcomes") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+        <span class="fb-sub">Severity</span>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Severities}}<label class="chk-item"><input type="checkbox" name="severities" value="{{.}}" {{if index (index $.Sel "severities") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+        <label>At or above
+          <select name="min_severity">
+            <option value="">Any</option>
+            {{range .Enums.Severities}}<option value="{{.}}" {{if eq . $.F.MinSeverity}}selected{{end}}>{{.}}</option>{{end}}
+          </select>
+        </label>
+      </fieldset>
+      {{if or (eq .Scope "alerts") (eq .Scope "alert_history")}}
+      <fieldset>
+        <legend>Alert workflow</legend>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Statuses}}<label class="chk-item"><input type="checkbox" name="alert_statuses" value="{{.}}" {{if index (index $.Sel "alert_statuses") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+        <label>Rule name<input type="text" name="rule_name" value="{{.F.RuleName}}"></label>
+      </fieldset>
+      {{end}}
+      {{if eq .Scope "system_changes"}}
+      <fieldset>
+        <legend>Change source</legend>
+        <div class="chk-grid chk-tight">
+          {{range .Enums.Kinds}}<label class="chk-item"><input type="checkbox" name="kinds" value="{{.}}" {{if index (index $.Sel "kinds") (printf "%s" .)}}checked{{end}}> {{.}}</label>{{end}}
+        </div>
+      </fieldset>
+      {{end}}
+      {{if .F.ProcessKey}}<input type="hidden" name="process_key" value="{{.F.ProcessKey}}">{{end}}
+      {{if .F.ActorKey}}<input type="hidden" name="actor_key" value="{{.F.ActorKey}}">{{end}}
+      {{if .F.SessionKey}}<input type="hidden" name="session_key" value="{{.F.SessionKey}}">{{end}}
+    </div>
+  </details>
+
+  <div class="fb-actions">
+    <button type="submit" class="btn btn-primary">Apply filters</button>
+    <a class="btn" href="{{.Path}}?reset=1">Reset</a>
+    <span class="fb-saved">
+      <label for="sc-saved-select" class="sr-only">Saved filters</label>
+      <select id="sc-saved-select" data-current="{{.SavedFilterID}}"><option value="">Saved filters…</option></select>
+      <button type="button" class="btn btn-sm" id="sc-saved-save">Save current…</button>
+      <button type="button" class="btn btn-sm" id="sc-saved-update" disabled>Update</button>
+      <button type="button" class="btn btn-sm" id="sc-saved-default" disabled>Set as default</button>
+      <button type="button" class="btn btn-sm" id="sc-saved-delete" disabled>Delete</button>
+    </span>
+    {{if .CanOperate}}
+    <span class="fb-export">Export
+      <button type="button" class="btn btn-sm" data-sc-export="csv">CSV</button>
+      <button type="button" class="btn btn-sm" data-sc-export="json">JSON</button>
+      <button type="button" class="btn btn-sm" data-sc-export="pdf">PDF</button>
+    </span>
+    {{end}}
+  </div>
+  {{if .FilterError}}<div class="flash flash-err">{{.FilterError}}</div>{{end}}
+</form>
+{{end}}
+
+{{define "sc_pager"}}
+<div class="pager">
+  <span class="muted">{{if .Page.Shown}}Rows {{add .Page.Offset 1}}–{{add .Page.Offset .Page.Shown}}{{else}}No rows{{end}}{{if .Page.HasMore}} · more available{{end}}</span>
+  {{if .Page.HasPrev}}<a class="btn btn-sm" href="?{{.Page.PrevQS}}">← Newer</a>{{end}}
+  {{if .Page.HasMore}}<a class="btn btn-sm" href="?{{.Page.NextQS}}">Older →</a>{{end}}
+</div>
+{{end}}
+
+{{define "sc_time"}}{{if .IsZero}}<span class="muted">—</span>{{else}}<time datetime="{{ts .}}">{{tsText .}}</time>{{end}}{{end}}
+
+{{define "sc_live_controls"}}
+<div class="live-ctl">
+  <span id="sc-live-pill" class="badge badge-muted">LIVE: CONNECTING</span>
+  <button type="button" class="btn btn-sm" id="sc-live-toggle">Pause</button>
+  <span id="sc-live-pending" class="muted"></span>
+</div>
+{{end}}

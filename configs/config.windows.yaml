@@ -1,0 +1,87 @@
+version: 1
+
+agent:
+  name: fswatch-agent
+  agent_id: fswatch-windows-prod
+  state_dir: C:\ProgramData\fswatch-agent
+  log_dir: C:\ProgramData\fswatch-agent\logs
+  environment: production
+  monitor_only: true
+
+monitoring:
+  enabled: true
+  protected_paths:
+    - id: confidential-shares
+      path: C:\Protected
+      recursive: true
+      enabled: true
+      follow_symlinks: false
+      symlink_mode: RESOLVE_WITHIN_ROOT
+      exclusions:
+        - C:\Protected\*.tmp
+      criticality: HIGH
+      monitor:
+        open_attempt: true
+        read_attempt: true
+        write_attempt: true
+        execute_attempt: true
+        list_attempt: true
+        traverse_attempt: true
+        create_attempt: true
+        delete_attempt: true
+        rename_attempt: true
+        move_attempt: true
+        metadata_read_attempt: true
+        metadata_change_attempt: true
+        permission_attempt: true
+        owner_attempt: true
+        group_attempt: true
+        acl_attempt: true
+      alert:
+        enabled: true
+        outcomes:
+          - DENIED
+          - FAILED
+          - UNKNOWN
+  attribution:
+    enabled: true
+    process_information: true
+    executable_hash: true
+    executable_signature: true
+    command_line: false
+    correlate_remote_sessions: true
+
+storage:
+  driver: sqlite
+  path: C:\ProgramData\fswatch-agent\activity.db
+  wal_mode: true
+  retention_days: 90
+  batch_size: 200
+  flush_interval: 1s
+  queue_capacity: 10000
+  enable_tamper_digest: true
+
+alerts:
+  enabled: true
+  local_siem_log: C:\ProgramData\fswatch-agent\siem-alerts.jsonl
+  rules:
+    - name: acl-or-owner-modification
+      enabled: true
+      severity: CRITICAL
+      operations: ["ACL_CHANGE", "OWNER_CHANGE", "GROUP_CHANGE", "PERMISSION_CHANGE"]
+
+observability:
+  log_level: info
+  log_format: json
+  metrics_addr: 127.0.0.1:9109
+
+platform:
+  windows:
+    driver_port_name: \FSWatchFilterPort
+    service_name: FSWatchAgent
+    enable_security_log: true
+    enable_usn_reconcile: true
+    enable_etw: true
+    driver_heartbeat: 5s
+    reconnect_interval: 2s
+    port_message_pool_size: 4096

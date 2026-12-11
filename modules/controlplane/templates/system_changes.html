@@ -1,0 +1,34 @@
+{{template "nav_header" .}}
+<div class="page-head"><h1>System Changes</h1></div>
+<p class="muted">System file, executable, configuration, permission, ownership, ACL and service-file changes from recorded events,
+together with monitoring policy changes, agent start/stop, collector failures and monitoring gaps. File-level filters (process,
+path, operation) apply to file events only.</p>
+{{template "sc_filter_bar" .}}
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Time</th><th>Source</th><th>Category</th><th>Severity</th><th>Host / OS</th><th>User</th><th>Process</th><th>Operation</th><th>Result</th><th>Path</th><th>Summary</th></tr>
+    </thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{template "sc_time" .Timestamp}}</td>
+        <td>{{.Kind}}</td>
+        <td>{{.Category}}</td>
+        <td><span class="sev {{sevClass .Severity}}">{{.Severity}}</span></td>
+        <td>{{orUnknown .HostID}}{{if .OS}} <span class="muted">/ {{.OS}}</span>{{end}}</td>
+        <td>{{.Username}}</td>
+        <td class="mono">{{.Process}}{{if .PID}} <span class="muted">({{.PID}})</span>{{end}}</td>
+        <td class="mono">{{.Operation}}</td>
+        <td>{{if .Outcome}}<span class="badge {{outClass .Outcome}}">{{.Outcome}}</span>{{end}}</td>
+        <td class="mono path-cell">{{if eq .Kind "FILE_EVENT"}}<a href="/activity?event_id={{.SourceRef}}">{{.Path}}</a>{{else}}{{.Path}}{{end}}</td>
+        <td>{{.Summary}}</td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="11">No system changes match the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

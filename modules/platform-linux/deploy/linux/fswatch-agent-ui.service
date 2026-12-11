@@ -1,0 +1,18 @@
+[Unit]
+Description=fswatch-agent Web Control Plane UI
+After=fswatch-agent.service
+Requires=fswatch-agent.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/fswatch-agent ui --state-dir /var/lib/fswatch-agent --db /var/lib/fswatch-agent/activity.db --bind 127.0.0.1:8787
+Restart=on-failure
+RestartSec=5s
+EnvironmentFile=-/etc/fswatch-agent/env
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fswatch-agent /var/log/fswatch-agent
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

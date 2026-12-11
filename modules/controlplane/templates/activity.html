@@ -1,0 +1,56 @@
+{{template "nav_header" .}}
+<div class="page-head">
+  <h1>Live Activity Monitor</h1>
+  {{template "sc_live_controls" .}}
+</div>
+{{template "sc_filter_bar" .}}
+
+<aside id="sc-event-drawer" class="card drawer hidden" aria-live="polite">
+  <div class="section-head">
+    <h2>Event detail</h2>
+    <button type="button" class="btn btn-sm" id="sc-event-drawer-close">Close</button>
+  </div>
+  <dl class="kv kv-cols" id="sc-event-fields"></dl>
+  <details><summary>Raw event JSON</summary><pre class="mono" id="sc-event-json"></pre></details>
+</aside>
+
+<div class="card table-wrap">
+  <table class="sc-table" id="sc-events-table"
+         data-stream="/api/v1/stream/events?{{.QS}}" data-after="{{.StreamAfter}}"
+         data-live="{{if eq .Page.Offset 0}}1{{end}}">
+    <thead>
+      <tr>
+        <th>Timestamp</th><th>Host</th><th>OS</th><th>Username</th><th>Actor type</th><th>Process</th><th>PID</th>
+        <th>Service</th><th>Remote IP</th><th>Protocol</th><th>Operation</th><th>File path</th><th>Phase</th>
+        <th>Result</th><th>Severity</th><th>Confidence</th><th></th>
+      </tr>
+    </thead>
+    <tbody id="sc-events-tbody">
+    {{range .Rows}}{{$e := .Event}}
+      <tr data-seq="{{.SeqID}}">
+        <td>{{template "sc_time" $e.AttemptTimestamp}}</td>
+        <td>{{orUnknown $e.HostID}}</td>
+        <td>{{$e.OS}}</td>
+        <td>{{orUnknown $e.Actor.Username}}</td>
+        <td>{{orUnknown (printf "%s" $e.Actor.Type)}}</td>
+        <td class="mono">{{$e.Process.Executable}}</td>
+        <td>{{u32 $e.Process.PID}}</td>
+        <td>{{$e.Actor.ServiceIdentity}}</td>
+        <td class="mono">{{remoteIP $e}}</td>
+        <td>{{$e.Session.Protocol}}</td>
+        <td class="mono">{{$e.Operation}}</td>
+        <td class="mono path-cell">{{$e.CurrentPath}}</td>
+        <td>{{$e.EventPhase}}</td>
+        <td><span class="badge {{outClass $e.Outcome}}">{{$e.Outcome}}</span></td>
+        <td><span class="sev {{sevClass $e.Severity}}">{{$e.Severity}}</span></td>
+        <td>{{$e.AttributionConfidence}}</td>
+        <td><button type="button" class="btn btn-sm" data-sc-event="{{$e.EventID}}">Details</button></td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="17">No events match the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

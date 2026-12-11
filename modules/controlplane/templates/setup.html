@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>First-Run Setup - fswatch-agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx-compat.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>Welcome to fswatch-agent</h1>
+    <p>Complete guided setup to verify monitoring health, bootstrap the initial Administrator using the host's one-time setup token (no default credentials), configure protected locations, notifications, and verify active collection.</p>
+    <ol>
+      <li>Verify agent service (<strong id="setup-svc-state">{{.ServiceState}}</strong>).</li>
+      <li>Create the first administrator securely (one-time setup token: <code class="mono">{{.SetupTokenPath}}</code>, or run <code class="mono">fswatch-agent admin bootstrap</code>).</li>
+      <li>Select filesystem locations (<a href="/folders">Protected Folders</a>).</li>
+      <li>Configure monitoring operations &amp; attempt/outcome rules.</li>
+      <li>Configure notifications (<a href="/settings">System Settings</a>).</li>
+      <li>Apply policies transactionally to live collectors.</li>
+      <li>Verify monitoring status (<a href="/">Dashboard</a>).</li>
+    </ol>
+  </div>
+
+  <div id="ui-flash" class="flash hidden"></div>
+
+  {{if not .HasAdmin}}
+  <div class="card">
+    <h2>Step 1 &amp; 2: Service Verification &amp; Administrator Bootstrap</h2>
+    <p>Enter the one-time token from <code class="mono">{{.SetupTokenPath}}</code> and choose your initial Administrator credentials (minimum 12 characters).</p>
+    <form method="post" action="/setup/bootstrap">
+      <label for="setup_token">One-Time Setup Token</label>
+      <input id="setup_token" name="setup_token" type="password" required autocomplete="off" placeholder="24+ hex chars from setup.token">
+      <label for="username">Administrator Username</label>
+      <input id="username" name="username" type="text" required autocomplete="username" placeholder="secadmin">
+      <label for="password">Administrator Password (min 12 characters)</label>
+      <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password">
+      <p><button type="submit" class="btn btn-primary">Create Administrator &amp; Sign In</button></p>
+    </form>
+  </div>
+  {{else}}
+  <div class="card">
+    <h2>Steps 3–7: Configure Monitoring &amp; Verify Active Coverage</h2>
+    <p>Administrator bootstrap is complete (Active Revision: <strong>v{{.ConfigStatus.ActiveRevision}}</strong>, Active Roots: <strong>{{.ConfigStatus.ActiveProfileCount}}</strong>, Status: <strong>{{.ConfigStatus.State}}</strong>).</p>
+    <p>
+      <a href="/folders" class="btn btn-primary">Step 3–4: Select Folders &amp; Configure Operations</a>
+      <a href="/settings" class="btn">Step 5: Configure Notifications &amp; Security</a>
+      <a href="/" class="btn">Step 6–7: Verify Live Dashboard</a>
+    </p>
+  </div>
+  {{end}}
+</div>
+</body>
+</html>

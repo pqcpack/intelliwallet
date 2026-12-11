@@ -1,0 +1,100 @@
+{{template "nav_header" .}}
+<div class="page-head">
+  <h1>Alert Rules</h1>
+  {{if .IsAdmin}}<button type="button" class="btn btn-primary" id="rule-new">New rule</button>{{end}}
+</div>
+<p class="muted">Rules are evaluated by the agent's single common policy engine for every platform. Saving a rule asks the monitoring
+service to reload rules immediately; all matching events stay stored whether or not an alert is raised, grouped or rate-limited.
+{{if not .IsAdmin}}Only administrators can change rules.{{end}}</p>
+{{if .FilterError}}<div class="flash flash-err">{{.FilterError}}</div>{{end}}
+
+{{if .IsAdmin}}
+<form class="card hidden" id="rule-editor" data-rule-id="">
+  <h2 id="rule-editor-title">New rule</h2>
+  <div class="fb-groups">
+    <fieldset>
+      <legend>Rule</legend>
+      <label>Name<input type="text" name="name" required maxlength="200"></label>
+      <label>Description<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+      <label>Severity
+        <select name="severity">{{range .Enums.Severities}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+      </label>
+      <label class="chk-item"><input type="checkbox" name="enabled" checked> Enabled</label>
+      <label>Detection
+        <select name="detection">
+          {{range .Detections}}<option value="{{.}}">{{if .}}{{.}}{{else}}Match conditions (generic){{end}}</option>{{end}}
+        </select>
+      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Conditions</legend>
+      <label>Path prefixes (one per line)<textarea name="path_prefixes" rows="3"></textarea></label>
+      <label>Allowed hours UTC (e.g. 08-18; outside raises)<input type="text" name="allowed_hours_utc"></label>
+      <label class="chk-item"><input type="checkbox" name="unexpected_remote"> Only remote (non-local) activity</label>
+      <label class="chk-item"><input type="checkbox" name="unknown_process_only"> Only unattributed processes</label>
+      <span class="fb-sub">Results</span>
+      <div class="chk-grid chk-tight">{{range .Enums.Outcomes}}<label class="chk-item"><input type="checkbox" name="outcomes" value="{{.}}"> {{.}}</label>{{end}}</div>
+      <span class="fb-sub">Actor types</span>
+      <div class="chk-grid chk-tight">{{range .Enums.ActorTypes}}<label class="chk-item"><input type="checkbox" name="actor_types" value="{{.}}"> {{.}}</label>{{end}}</div>
+    </fieldset>
+    <fieldset class="fb-wide">
+      <legend>Operations (none selected = any)</legend>
+      <div class="chk-grid chk-tight">{{range .Enums.Operations}}<label class="chk-item"><input type="checkbox" name="operations" value="{{.}}"> {{.}}</label>{{end}}</div>
+    </fieldset>
+    <fieldset>
+      <legend>Thresholds, aggregation &amp; rate limits</legend>
+      <label>Threshold (events in window; 0 = every match)<input type="number" min="0" max="100000" name="frequency_threshold" value="0"></label>
+      <label>Threshold window (e.g. 60s, 5m)<input type="text" name="frequency_window"></label>
+      <label>Group window seconds (aggregate matches into one alert)<input type="number" min="0" max="86400" name="group_window_sec" value="0"></label>
+      <label>Deduplication window seconds<input type="number" min="0" max="86400" name="dedup_window_sec" value="0"></label>
+      <label>Rate limit (alerts per minute; 0 = none)<input type="number" min="0" max="100000" name="rate_limit_per_min" value="0"></label>
+      <label>Default suppression seconds<input type="number" min="0" max="2592000" name="suppress_duration_sec" value="0"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Exclusions (events still stored)</legend>
+      <label>Excluded paths (one per line)<textarea name="exclusion_paths" rows="3"></textarea></label>
+      <label>Excluded processes (one per line)<textarea name="excluded_processes" rows="2"></textarea></label>
+      <label>Excluded users (one per line)<textarea name="excluded_users" rows="2"></textarea></label>
+    </fieldset>
+  </div>
+  <div class="fb-actions">
+    <button type="submit" class="btn btn-primary">Save rule</button>
+    <button type="button" class="btn" id="rule-cancel">Cancel</button>
+  </div>
+</form>
+{{end}}
+
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Rule</th><th>Severity</th><th>Enabled</th><th>Detection</th><th>Operations</th><th>Results</th><th>Actor types</th>
+          <th>Paths</th><th>Threshold</th><th>Group / dedup / rate</th><th>Exclusions</th><th>Updated</th>{{if .IsAdmin}}<th></th>{{end}}</tr>
+    </thead>
+    <tbody>
+    {{range .Rules}}
+      <tr data-rule="{{json .}}">
+        <td><strong>{{.Name}}</strong>{{if .BuiltIn}} <span class="badge badge-muted">built-in</span>{{end}}<div class="muted small">{{.Description}}</div></td>
+        <td><span class="sev {{sevClass .Severity}}">{{.Severity}}</span></td>
+        <td>{{if .Enabled}}<span class="badge badge-ok">ENABLED</span>{{else}}<span class="badge badge-muted">DISABLED</span>{{end}}</td>
+        <td>{{if .Detection}}{{.Detection}}{{else}}<span class="muted">conditions</span>{{end}}</td>
+        <td class="mono small">{{range $i, $o := .Operations}}{{if $i}}, {{end}}{{$o}}{{else}}any{{end}}</td>
+        <td class="small">{{range $i, $o := .Outcomes}}{{if $i}}, {{end}}{{$o}}{{else}}any{{end}}</td>
+        <td class="small">{{range $i, $o := .ActorTypes}}{{if $i}}, {{end}}{{$o}}{{else}}any{{end}}</td>
+        <td class="mono small">{{range $i, $o := .PathPrefixes}}{{if $i}}, {{end}}{{$o}}{{else}}any protected path{{end}}</td>
+        <td>{{if .FrequencyThreshold}}{{.FrequencyThreshold}} in {{.FrequencyWindow}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td class="small">{{.GroupWindowSec}}s / {{.DedupWindowSec}}s / {{if .RateLimitPerMin}}{{.RateLimitPerMin}}/min{{else}}none{{end}}</td>
+        <td class="mono small">{{range .ExclusionPaths}}{{.}} {{end}}{{range .ExcludedProcesses}}{{.}} {{end}}{{range .ExcludedUsers}}{{.}} {{end}}</td>
+        <td>{{template "sc_time" .UpdatedAt}}</td>
+        {{if $.IsAdmin}}<td class="drill">
+          <button type="button" class="btn btn-sm" data-rule-edit="{{.RuleID}}">Edit</button>
+          <button type="button" class="btn btn-sm" data-rule-toggle="{{.RuleID}}">{{if .Enabled}}Disable{{else}}Enable{{end}}</button>
+          {{if not .BuiltIn}}<button type="button" class="btn btn-sm btn-danger" data-rule-delete="{{.RuleID}}">Delete</button>{{end}}
+        </td>{{end}}
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="13">No alert rules configured.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+{{template "nav_footer" .}}

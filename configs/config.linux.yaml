@@ -1,0 +1,110 @@
+version: 1
+
+agent:
+  name: fswatch-agent
+  agent_id: fswatch-linux-prod
+  state_dir: /var/lib/fswatch-agent
+  log_dir: /var/log/fswatch-agent
+  environment: production
+  monitor_only: true
+
+monitoring:
+  enabled: true
+  protected_paths:
+    - id: protected-secrets
+      path: /srv/protected
+      recursive: true
+      enabled: true
+      follow_symlinks: false
+      symlink_mode: RESOLVE_WITHIN_ROOT
+      exclusions:
+        - /srv/protected/*.tmp
+      criticality: HIGH
+      monitor:
+        open_attempt: true
+        read_attempt: true
+        write_attempt: true
+        execute_attempt: true
+        list_attempt: true
+        traverse_attempt: true
+        create_attempt: true
+        delete_attempt: true
+        rename_attempt: true
+        move_attempt: true
+        metadata_read_attempt: true
+        metadata_change_attempt: true
+        permission_attempt: true
+        owner_attempt: true
+        group_attempt: true
+        acl_attempt: true
+      alert:
+        enabled: true
+        outcomes:
+          - DENIED
+          - FAILED
+          - UNKNOWN
+  attribution:
+    enabled: true
+    process_information: true
+    executable_hash: true
+    executable_signature: true
+    command_line: false
+    correlate_remote_sessions: true
+
+storage:
+  driver: sqlite
+  path: /var/lib/fswatch-agent/activity.db
+  wal_mode: true
+  retention_days: 90
+  batch_size: 200
+  flush_interval: 1s
+  queue_capacity: 10000
+  enable_tamper_digest: true
+
+alerts:
+  enabled: true
+  local_siem_log: /var/log/fswatch-agent/siem-alerts.jsonl
+  rules:
+    - name: unexpected-remote-ssh-mutation
+      enabled: true
+      severity: CRITICAL
+      unexpected_remote: true
+      operations: ["FILE_DELETE", "ACL_CHANGE", "PERMISSION_CHANGE", "OWNER_CHANGE", "FILE_WRITE"]
+  email:
+    enabled: false
+    smtp_host: smtp.example.internal
+    smtp_port: 587
+    username: "${FSWATCH_SMTP_USER}"
+    password: "${FSWATCH_SMTP_PASSWORD}"
+    from: fswatch-agent@example.internal
+    recipients: ["secops@example.internal"]
+    use_starttls: true
+  webhook:
+    enabled: false
+    url: "https://siem.example.internal/hooks/fswatch"
+    bearer_token: "${FSWATCH_WEBHOOK_TOKEN}"
+    secret: "${FSWATCH_WEBHOOK_HMAC_SECRET}"
+    timeout: 10s
+  syslog:
+    enabled: false
+    address: syslog.example.internal:6514
+    transport: tcp_tls
+    facility: 10
+    app_name: fswatch-agent
+    ca_file: /etc/fswatch-agent/ca.crt
+
+observability:
+  log_level: info
+  log_format: json
+  metrics_addr: 127.0.0.1:9109
+
+platform:
+  linux:
+    enable_ebpf: true
+    ebpf_object_path: /usr/local/lib/fswatch-agent/fswatch.bpf.o
+    enable_fanotify: true
+    enable_audit_log: true
+    audit_log_path: /var/log/audit/audit.log
+    fanotify_deadline: 500ms
+    ring_buffer_pages: 64
+    watch_audit_poll_every: 2s

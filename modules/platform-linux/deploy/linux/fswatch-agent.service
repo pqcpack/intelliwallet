@@ -1,0 +1,23 @@
+[Unit]
+Description=fswatch-agent Linux Privileged Filesystem & Access Attempt Service
+Documentation=file:///usr/share/doc/fswatch-agent/README.md
+After=network-online.target auditd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/fswatch-agent service --state-dir /var/lib/fswatch-agent --db /var/lib/fswatch-agent/activity.db
+Restart=on-failure
+RestartSec=5s
+EnvironmentFile=-/etc/fswatch-agent/env
+
+# Least-privilege capability bounding for eBPF CO-RE + fanotify + Audit reading
+AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_AUDIT_READ
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_AUDIT_READ
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fswatch-agent /var/log/fswatch-agent
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

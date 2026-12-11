@@ -1,0 +1,79 @@
+{{template "nav_header" .}}
+<h1>System Settings &amp; Access Control</h1>
+
+<form id="settings-form" class="card">
+  <div class="row">
+    <div class="col">
+      <h3>Email (SMTP)</h3>
+      <label class="chk-item"><input type="checkbox" name="email_enabled" {{if .Settings.EmailEnabled}}checked{{end}}> Enable SMTP Email</label>
+      <label>SMTP Host</label><input type="text" name="smtp_host" value="{{.Settings.SMTPHost}}">
+      <label>SMTP Port</label><input type="number" name="smtp_port" value="{{.Settings.SMTPPort}}">
+      <label>Username</label><input type="text" name="smtp_username" value="{{.Settings.SMTPUsername}}">
+      <label>Password (leave blank to preserve)</label><input type="password" name="smtp_password">
+      <label>From</label><input type="text" name="smtp_from" value="{{.Settings.SMTPFrom}}">
+      <label>Recipients (comma-separated)</label><input type="text" name="smtp_recipients" value="{{.Settings.SMTPRecipients}}">
+      <label class="chk-item"><input type="checkbox" name="smtp_use_tls" {{if .Settings.SMTPUseTLS}}checked{{end}}> Require TLS</label>
+    </div>
+    <div class="col">
+      <h3>Webhook &amp; Syslog TLS</h3>
+      <label class="chk-item"><input type="checkbox" name="webhook_enabled" {{if .Settings.WebhookEnabled}}checked{{end}}> Enable HTTPS Webhook</label>
+      <label>Webhook URL</label><input type="url" name="webhook_url" value="{{.Settings.WebhookURL}}">
+      <label>HMAC Secret (leave blank to preserve)</label><input type="password" name="webhook_secret">
+      <label class="chk-item"><input type="checkbox" name="syslog_enabled" {{if .Settings.SyslogEnabled}}checked{{end}}> Enable Syslog over TLS</label>
+      <label>Syslog Address</label><input type="text" name="syslog_address" value="{{.Settings.SyslogAddress}}">
+      <label>Retention (Days)</label><input type="number" name="retention_days" value="{{.Settings.RetentionDays}}">
+      <label>Alert Throttle (Per Min)</label><input type="number" name="alert_throttle_per_min" value="{{.Settings.AlertThrottlePerMin}}">
+      <label>Event Grouping Window (Sec)</label><input type="number" name="event_group_window_sec" value="{{.Settings.EventGroupWindowSec}}">
+    </div>
+    <div class="col">
+      <h3>Authentication &amp; Remote Administration</h3>
+      <label>Session Timeout (Minutes)</label><input type="number" name="session_ttl_minutes" value="{{.Settings.SessionTTLMinutes}}">
+      <label>Max Failed Logins Before Lockout</label><input type="number" name="max_failed_logins" value="{{.Settings.MaxFailedLogins}}">
+      <label>Lockout Duration (Minutes)</label><input type="number" name="lockout_minutes" value="{{.Settings.LockoutMinutes}}">
+      <label class="chk-item"><input type="checkbox" name="remote_admin_enabled" {{if .Settings.RemoteAdminEnabled}}checked{{end}}> Enable Remote Administration (Requires TLS)</label>
+      <label>UI Bind Address</label><input type="text" name="remote_admin_bind_addr" value="{{.Settings.RemoteAdminBindAddr}}">
+      <label class="chk-item"><input type="checkbox" name="remote_admin_require_tls" {{if .Settings.RemoteAdminRequireTLS}}checked{{end}}> Enforce HTTPS TLS</label>
+      <label class="chk-item"><input type="checkbox" name="remote_admin_mtls" {{if .Settings.RemoteAdminMTLS}}checked{{end}}> Enforce Mutual TLS (mTLS)</label>
+    </div>
+  </div>
+  <p><button type="submit" class="btn btn-primary">Save &amp; Activate System Settings</button></p>
+</form>
+
+<div class="card">
+  <h3>User Accounts (RBAC)</h3>
+  <form id="create-user-form" class="row">
+    <div class="col"><label>Username</label><input type="text" name="username" required></div>
+    <div class="col"><label>Password (min 8 chars)</label><input type="password" name="password" required></div>
+    <div class="col">
+      <label>Role</label>
+      <select name="role">
+        <option value="viewer">Viewer</option>
+        <option value="operator">Operator</option>
+        <option value="administrator">Administrator</option>
+      </select>
+    </div>
+    <div><label>&nbsp;</label><button type="submit" class="btn btn-primary">Create User</button></div>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Role</th><th>MFA</th><th>Disabled</th><th>Failed Logins</th><th>Last Login</th></tr></thead>
+      <tbody>
+      {{range .Users}}
+        <tr><td>{{.Username}}</td><td><span class="badge badge-ok">{{.Role}}</span></td><td>{{.MFAEnabled}}</td><td>{{.Disabled}}</td><td>{{.FailedAttempts}}</td><td class="mono">{{.LastLoginAt}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Optional Multi-Factor Authentication (TOTP)</h3>
+  <p>Generate a TOTP secret for your current account ({{.Username}}) and verify with your authenticator app before activating.</p>
+  <p><button type="button" id="mfa-gen-btn" class="btn">Generate TOTP Secret</button></p>
+  <form id="mfa-enable-form" class="row hidden">
+    <div class="col"><label>Base32 Secret</label><input id="mfa-secret" name="secret" type="text" readonly class="mono"></div>
+    <div class="col"><label>Verify 6-Digit Code</label><input id="mfa-code" name="code" type="text" pattern="[0-9]{6}" required></div>
+    <div><label>&nbsp;</label><button type="submit" class="btn btn-primary">Activate MFA</button></div>
+  </form>
+</div>
+{{template "nav_footer" .}}

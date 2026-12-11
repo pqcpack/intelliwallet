@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign In - fswatch-agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="login-box card">
+  <h2>fswatch-agent Control Plane</h2>
+  {{if not .HasAdmin}}
+    <div class="flash flash-err">
+      No administrator account exists. Complete <a href="/setup">First-Run Setup</a> using the one-time setup token, or run <code>fswatch-agent admin bootstrap --username admin</code>.
+    </div>
+  {{end}}
+  {{if .Error}}
+    <div class="flash flash-err">{{.Error}}</div>
+  {{end}}
+  <form method="post" action="/login">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <label for="totp_code">Authenticator MFA Code (if enabled)</label>
+    <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6-digit TOTP (optional)">
+    <p><button type="submit" class="btn btn-primary">Sign In</button></p>
+  </form>
+</div>
+</body>
+</html>

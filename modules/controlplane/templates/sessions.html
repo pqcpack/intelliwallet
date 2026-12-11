@@ -1,0 +1,40 @@
+{{template "nav_header" .}}
+<div class="page-head"><h1>Remote Access Sessions</h1></div>
+<p class="muted">Sessions are built from operating-system session evidence attached to recorded filesystem events. A remote IP appears
+only when the platform correlated the activity to an authenticated session; otherwise it shows UNKNOWN. A session end is shown
+only when a logout was observed.</p>
+{{template "sc_filter_bar" .}}
+<div class="card table-wrap">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Login user</th><th>Session ID</th><th>Remote IP</th><th>Port</th><th>Protocol</th><th>Host / OS</th>
+        <th>Started</th><th>Last activity</th><th>Ended</th><th>Status</th><th>Attribution</th><th>Processes</th><th>Events</th><th>Denied</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Rows}}
+      <tr>
+        <td>{{orUnknown .LoginUsername}}</td>
+        <td class="mono">{{orUnknown .SessionID}}{{if .LogonID}}<div class="muted">logon {{.LogonID}}</div>{{end}}</td>
+        <td class="mono">{{if and .Correlated .RemoteIP}}{{.RemoteIP}}{{else}}<span class="ev-chip ev-unavailable">UNKNOWN</span>{{end}}</td>
+        <td>{{if .RemotePort}}{{.RemotePort}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>{{.Protocol}}</td>
+        <td>{{orUnknown .HostID}} <span class="muted">/ {{.OS}}</span></td>
+        <td>{{template "sc_time" .StartedAt}}<div class="muted">{{if eq .StartSource "auth_time"}}OS authentication time{{else}}first observed activity{{end}}</div></td>
+        <td>{{template "sc_time" .LastSeenAt}}</td>
+        <td>{{if .EndedAt}}<time datetime="{{tsp .EndedAt}}">{{tsp .EndedAt}}</time>{{else}}<span class="muted">not observed</span>{{end}}</td>
+        <td><span class="badge {{if eq .Status "ACTIVE"}}badge-ok{{else}}badge-muted{{end}}">{{.Status}}</span></td>
+        <td>{{.Attribution}}</td>
+        <td>{{.ProcessCount}}{{if .Processes}}<div class="mono muted small">{{join .Processes ", "}}</div>{{end}}</td>
+        <td><a href="/activity?session_key={{.SessionKey}}">{{.EventCount}}</a></td>
+        <td>{{if .DeniedCount}}<a href="/attempts?session_key={{.SessionKey}}&amp;outcomes=DENIED">{{.DeniedCount}}</a>{{else}}0{{end}}</td>
+      </tr>
+    {{else}}
+      <tr class="empty-row"><td colspan="14">No sessions match the active filter.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{template "sc_pager" .}}
+</div>
+{{template "nav_footer" .}}

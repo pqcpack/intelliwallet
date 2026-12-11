@@ -1,0 +1,8 @@
+*.test
+*.prof
+*.db
+*.db-wal
+*.db-shm
+dist/
+fswatch-agent
+fswatch-agent.exe

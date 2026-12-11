@@ -1,0 +1,186 @@
+{{template "nav_header" .}}
+<h1>Protected Folders &amp; Monitoring Profiles</h1>
+
+<div class="row">
+  <div class="col card">
+    <h3>Host Directory Browser</h3>
+    <label for="browser-roots">Filesystem Roots &amp; Volumes</label>
+    <select id="browser-roots"></select>
+    <div class="row">
+      <div class="col">
+        <label for="browser-cur-path">Current Directory</label>
+        <input id="browser-cur-path" type="text" placeholder="/">
+      </div>
+      <div class="col">
+        <label for="browser-search">Search Subdirectories</label>
+        <input id="browser-search" type="text" placeholder="Filter by folder name...">
+      </div>
+    </div>
+    <p><button id="browser-go-btn" type="button" class="btn btn-sm">Browse</button></p>
+    <div id="browser-dir-list" class="dir-list"></div>
+    <p class="metric-label">Selected Paths: <span id="selected-paths-list" class="mono">(none selected)</span></p>
+  </div>
+
+  <div class="col card">
+    <h3>Configure Protected Folder Profile</h3>
+    <form id="profile-form">
+      <input type="hidden" name="id" value="">
+      <label for="prof-name">Profile Name</label>
+      <input id="prof-name" name="name" type="text" required placeholder="e.g. ssh-keys">
+      <label for="prof-path">Protected Directory Path (or multi-select left)</label>
+      <div class="row">
+        <div class="col"><input id="prof-path" name="path" type="text" required placeholder="/etc/ssh or C:\Protected"></div>
+        <div><button id="browser-validate-btn" type="button" class="btn">Validate Path</button></div>
+      </div>
+      <label for="prof-desc">Description</label>
+      <input id="prof-desc" name="description" type="text" placeholder="Monitor access attempts & ACL changes">
+
+      <h4>Scope Settings</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="enabled" checked> Enabled</label>
+        <label class="chk-item"><input type="checkbox" name="recursive" checked> Recursive monitoring</label>
+        <label class="chk-item"><input type="checkbox" name="monitor_new_subdirs" data-op-flag checked> Monitor newly created subdirectories</label>
+        <label class="chk-item"><input type="checkbox" name="follow_symlinks"> Follow symbolic links</label>
+        <label class="chk-item"><input type="checkbox" name="monitor_mounted_fs"> Monitor mounted filesystems</label>
+      </div>
+      <label for="excl-paths">Excluded Paths (comma-separated)</label>
+      <input id="excl-paths" name="exclusion_rules" type="text" placeholder="/srv/protected/cache">
+      <label for="excl-pats">Excluded File Patterns (comma-separated)</label>
+      <input id="excl-pats" name="excluded_patterns" type="text" placeholder="*.tmp, *.swp">
+
+      <h4>Access Monitoring</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="open_attempt" data-op-flag checked> Open attempts</label>
+        <label class="chk-item"><input type="checkbox" name="read_attempt" data-op-flag checked> Read attempts</label>
+        <label class="chk-item"><input type="checkbox" name="write_attempt" data-op-flag checked> Write attempts</label>
+        <label class="chk-item"><input type="checkbox" name="execute_attempt" data-op-flag checked> Execute attempts</label>
+        <label class="chk-item"><input type="checkbox" name="list_attempt" data-op-flag checked> Directory-listing attempts</label>
+        <label class="chk-item"><input type="checkbox" name="traverse_attempt" data-op-flag checked> Directory-traversal attempts</label>
+        <label class="chk-item"><input type="checkbox" name="metadata_read_attempt" data-op-flag checked> Metadata-read attempts</label>
+      </div>
+
+      <h4>Creation and Modification</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="file_create" data-op-flag checked> File creation</label>
+        <label class="chk-item"><input type="checkbox" name="folder_create" data-op-flag checked> Folder creation</label>
+        <label class="chk-item"><input type="checkbox" name="file_modify" data-op-flag checked> File modification</label>
+        <label class="chk-item"><input type="checkbox" name="file_append" data-op-flag checked> File append</label>
+        <label class="chk-item"><input type="checkbox" name="file_truncate" data-op-flag checked> File truncation</label>
+        <label class="chk-item"><input type="checkbox" name="file_replace" data-op-flag checked> File replacement</label>
+      </div>
+
+      <h4>Deletion and Movement</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="file_delete" data-op-flag checked> File deletion</label>
+        <label class="chk-item"><input type="checkbox" name="folder_delete" data-op-flag checked> Folder deletion</label>
+        <label class="chk-item"><input type="checkbox" name="file_rename" data-op-flag checked> File rename</label>
+        <label class="chk-item"><input type="checkbox" name="folder_rename" data-op-flag checked> Folder rename</label>
+        <label class="chk-item"><input type="checkbox" name="file_move" data-op-flag checked> File movement</label>
+        <label class="chk-item"><input type="checkbox" name="folder_move" data-op-flag checked> Folder movement</label>
+        <label class="chk-item"><input type="checkbox" name="file_copy" data-op-flag checked> File copy</label>
+        <label class="chk-item"><input type="checkbox" name="folder_copy" data-op-flag checked> Folder copy</label>
+        <label class="chk-item"><input type="checkbox" name="file_clone" data-op-flag checked> File clone (where supported)</label>
+      </div>
+
+      <h4>Security Metadata</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="permission_change" data-op-flag checked> Permission changes</label>
+        <label class="chk-item"><input type="checkbox" name="owner_change" data-op-flag checked> Owner changes</label>
+        <label class="chk-item"><input type="checkbox" name="group_change" data-op-flag checked> Group changes</label>
+        <label class="chk-item"><input type="checkbox" name="acl_change" data-op-flag checked> ACL changes</label>
+        <label class="chk-item"><input type="checkbox" name="extended_attribute_change" data-op-flag checked> Extended attribute changes</label>
+        <label class="chk-item"><input type="checkbox" name="timestamp_change" data-op-flag checked> Timestamp changes</label>
+        <label class="chk-item"><input type="checkbox" name="attribute_change" data-op-flag checked> Attribute changes</label>
+      </div>
+
+      <h4>Links</h4>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="symlink_create" data-op-flag checked> Symbolic-link creation</label>
+        <label class="chk-item"><input type="checkbox" name="symlink_modify" data-op-flag checked> Symbolic-link modification</label>
+        <label class="chk-item"><input type="checkbox" name="hardlink_create" data-op-flag checked> Hard-link creation</label>
+      </div>
+
+      <h4>Attempt, Result &amp; Alert Outcomes Policy</h4>
+      <p class="metric-label">Denied and failed attempts remain recorded in SQLite even if notifications are disabled.</p>
+      <div class="chk-grid">
+        <label class="chk-item"><input type="checkbox" name="capture_attempt" checked> Record attempt (pre-op)</label>
+        <label class="chk-item"><input type="checkbox" name="capture_result" checked> Record result (post-op)</label>
+        <label class="chk-item"><input type="checkbox" name="alert_allowed"> Alert if ALLOWED</label>
+        <label class="chk-item"><input type="checkbox" name="alert_denied" checked> Alert if DENIED</label>
+        <label class="chk-item"><input type="checkbox" name="alert_failed" checked> Alert if FAILED</label>
+        <label class="chk-item"><input type="checkbox" name="alert_unknown" checked> Alert if UNKNOWN</label>
+      </div>
+      <label for="prof-sev">Alert Severity</label>
+      <select id="prof-sev" name="severity">
+        <option value="HIGH" selected>HIGH</option>
+        <option value="CRITICAL">CRITICAL</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="LOW">LOW</option>
+      </select>
+      <p><button type="submit" class="btn btn-primary">Save &amp; Activate Policy</button></p>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Configured Protected Folders</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th><th>Path</th><th>Recursive</th><th>Status</th><th>Version</th><th>Modified</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Profiles}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td class="mono">{{.Path}}</td>
+          <td>{{.Recursive}}</td>
+          <td>{{if .Enabled}}<span class="badge badge-ok">ENABLED</span>{{else}}<span class="badge badge-muted">DISABLED</span>{{end}}</td>
+          <td>v{{.ConfigVersion}}</td>
+          <td class="mono">{{.UpdatedAt}}</td>
+          <td>
+            {{if .Enabled}}
+              <button type="button" class="btn btn-sm" data-prof-action="disable" data-id="{{.ID}}">Disable</button>
+            {{else}}
+              <button type="button" class="btn btn-sm" data-prof-action="enable" data-id="{{.ID}}">Enable</button>
+            {{end}}
+            <button type="button" class="btn btn-sm" data-prof-action="clone" data-id="{{.ID}}">Clone</button>
+            <button type="button" class="btn btn-sm btn-danger" data-prof-action="delete" data-id="{{.ID}}">Remove</button>
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="7">No protected folders configured yet. Select a folder above to begin monitoring.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Dynamic Platform Capabilities ({{.Caps.OS}} / {{.Caps.BackendName}})</h3>
+  <p>{{.Caps.PrivilegeSummary}}</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Operation</th><th>Category</th><th>Status</th><th>Attempts</th><th>Outcomes</th><th>Actor</th><th>Remote</th><th>Limitations / Privileges</th></tr>
+      </thead>
+      <tbody>
+      {{range .Caps.OperationCapabilities}}
+        <tr>
+          <td class="mono">{{.Operation}}</td>
+          <td>{{.Category}}</td>
+          <td><span class="badge {{if eq .Status "SUPPORTED"}}badge-ok{{else if eq .Status "PARTIALLY_SUPPORTED"}}badge-warn{{else}}badge-danger{{end}}">{{.Status}}</span></td>
+          <td>{{.AttemptsObservable}}</td>
+          <td>{{.OutcomesObservable}}</td>
+          <td>{{.ActorIdentified}}</td>
+          <td>{{.RemoteSessionAvailable}}</td>
+          <td>{{.Limitations}} ({{.RequiredPrivileges}})</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{template "nav_footer" .}}

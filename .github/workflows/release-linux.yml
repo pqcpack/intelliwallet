@@ -1,0 +1,39 @@
+name: Release Linux
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*-linux", "v*"]
+
+jobs:
+  build-linux:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            ebpf_arch: x86
+          - arch: arm64
+            ebpf_arch: arm64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+      - name: Install eBPF CO-RE toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang llvm linux-tools-common bpftool
+      - name: Build eBPF CO-RE object
+        run: |
+          make -C modules/platform-linux/ebpf vmlinux
+          clang -g -O2 -target bpf -D__TARGET_ARCH_${{ matrix.ebpf_arch }} -Imodules/platform-linux/ebpf -c modules/platform-linux/ebpf/fswatch.bpf.c -o modules/platform-linux/ebpf/fswatch.bpf.o
+      - name: Build & test Linux agent (${{ matrix.arch }})
+        run: |
+          go test -race ./modules/contracts/... ./modules/core/... ./modules/platform-linux/...
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.arch }} go build -trimpath -ldflags="-s -w" -o dist/linux-${{ matrix.arch }}/fswatch-agent .
+          cp modules/platform-linux/ebpf/fswatch.bpf.o dist/linux-${{ matrix.arch }}/
+          cp modules/platform-linux/deploy/linux/* dist/linux-${{ matrix.arch }}/
+          cp configs/config.linux.yaml dist/linux-${{ matrix.arch }}/config.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fswatch-agent-linux-${{ matrix.arch }}
+          path: dist/linux-${{ matrix.arch }}/

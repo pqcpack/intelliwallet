@@ -1,0 +1,2 @@
+## Recommended auditd rules for protected roots (supplementary + denial correlation)
+-a always,exit -F arch=b64 -S open,openat,openat2,execve,unlink,unlinkat,rmdir,mkdir,mkdirat,rename,renameat,renameat2,chmod,fchmod,fchmodat,chown,fchown,fchownat,lchown,truncate,ftruncate,setxattr,lsetxattr,fsetxattr,getdents64 -F dir=/srv/protected -k fswatch_protected
